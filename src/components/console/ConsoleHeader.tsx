@@ -1,7 +1,7 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import styles from '@/styles/console.module.css'
 
-interface ConsoleHeaderProps {
+interface ConsoleToolbarProps {
   sourceMode: string
   liveUrl: string
   onLiveUrlChange: (value: string) => void
@@ -19,7 +19,22 @@ interface ConsoleHeaderProps {
   autoDemoEnabled: boolean
 }
 
-const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
+const MoreIcon: React.FC = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+    <circle cx="3" cy="8" r="1.3" />
+    <circle cx="8" cy="8" r="1.3" />
+    <circle cx="13" cy="8" r="1.3" />
+  </svg>
+)
+
+const UploadIcon: React.FC = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="M8 2v8M4.5 5.5L8 2l3.5 3.5" strokeLinecap="square" />
+    <path d="M3 13h10" strokeLinecap="square" />
+  </svg>
+)
+
+const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
   sourceMode,
   liveUrl,
   onLiveUrlChange,
@@ -36,81 +51,186 @@ const ConsoleHeader: React.FC<ConsoleHeaderProps> = ({
   packetDropActive,
   autoDemoEnabled,
 }) => {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const handler = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    const escHandler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    document.addEventListener('keydown', escHandler)
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', escHandler)
+    }
+  }, [menuOpen])
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) onFileLoad(file)
     e.target.value = ''
   }
 
+  const runWith = <T,>(fn: () => T) => {
+    fn()
+    setMenuOpen(false)
+  }
+
   return (
-    <header className={styles.header}>
-      <span className={styles.headerTitle}>Entropy Hunt</span>
-      <span className={styles.headerTag}>Track 2 &middot; Search &amp; Rescue</span>
+    <div className={styles.toolbar} role="toolbar" aria-label="Console controls">
+      <span className={styles.toolbarLabel}>Source</span>
       <span
-        className={`${styles.headerMode} ${sourceMode !== 'synthetic' ? styles.replay : ''}`}
+        className={`${styles.modePill} ${styles[sourceMode] ?? styles.synthetic}`}
         aria-live="polite"
-        aria-atomic="true"
       >
-        {sourceMode === 'replay'
-          ? 'Replay Snapshot (Read-Only)'
-          : sourceMode === 'live'
-            ? 'Live Snapshot (Read-Only)'
-            : 'Demo-Only Synthetic'}
+        {sourceMode === 'live'
+          ? 'Live Telemetry'
+          : sourceMode === 'replay'
+            ? 'Replay Snapshot'
+            : 'Synthetic Demo'}
       </span>
-      <span className={styles.spacer} />
-      <div className={styles.headerGroup}>
-        <span className={styles.headerGroupLabel}>Replay &middot; Read-Only</span>
-        <label className={`${styles.btn} ${styles.fileBtn}`}>
-          Load Replay JSON
-          <input type="file" accept="application/json" onChange={handleFileChange} />
-        </label>
-        <button className={styles.btn} disabled={!isReplayLoaded} onClick={onClearReplay}>
+
+      <span className={styles.toolbarSpacer} />
+
+      {/* Contextual primary action depending on current mode */}
+      {sourceMode === 'synthetic' && (
+        <>
+          <button
+            type="button"
+            className={`${styles.btn} ${packetDropActive ? styles.btnActive : ''}`}
+            onClick={onDropPackets}
+            aria-pressed={packetDropActive}
+          >
+            {packetDropActive ? 'Packet Loss 20%' : 'Induce Packet Loss'}
+          </button>
+          <button
+            type="button"
+            className={`${styles.btn} ${autoDemoEnabled ? styles.btnActive : ''}`}
+            onClick={onToggleAutoDemo}
+            aria-pressed={autoDemoEnabled}
+          >
+            {autoDemoEnabled ? 'Auto Demo · On' : 'Auto Demo'}
+          </button>
+        </>
+      )}
+
+      {sourceMode === 'replay' && (
+        <button type="button" className={styles.btn} onClick={onClearReplay}>
           Clear Replay
         </button>
-      </div>
-      <div className={styles.headerGroup}>
-        <span className={styles.headerGroupLabel}>Live Helper &middot; Read-Only</span>
-        <input
-          className={styles.liveInput}
-          value={liveUrl}
-          onChange={(e) => onLiveUrlChange(e.target.value)}
-        />
-        <button className={styles.btn} disabled={isLiveConnected} onClick={onConnectLive}>
-          Connect Live Snapshot
-        </button>
-        <button className={styles.btn} disabled={!isLiveConnected} onClick={onDisconnectLive}>
-          Stop Live
-        </button>
-      </div>
-      <div className={styles.headerGroup}>
-        <span className={styles.headerGroupLabel}>Synthetic Demo Controls</span>
+      )}
+
+      {sourceMode === 'live' && (
+        <>
+          <input
+            className={styles.liveInput}
+            value={liveUrl}
+            onChange={(e) => onLiveUrlChange(e.target.value)}
+            aria-label="Live snapshot URL"
+          />
+          <button type="button" className={styles.btn} onClick={onDisconnectLive}>
+            Stop Live
+          </button>
+        </>
+      )}
+
+      {/* Overflow menu — secondary and destructive controls behind a single deliberate interaction */}
+      <div className={styles.menuWrap} ref={menuRef}>
         <button
-          className={`${styles.btn} ${styles.warn} ${packetDropActive ? styles.active : ''}`}
-          disabled={sourceMode !== 'synthetic'}
-          onClick={onDropPackets}
+          type="button"
+          className={`${styles.btn} ${styles.btnIcon}`}
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label="More controls"
         >
-          {packetDropActive ? 'Drop Packets On' : 'Drop Packets 20%'}
+          <MoreIcon />
         </button>
-        <button
-          className={`${styles.btn} ${autoDemoEnabled ? styles.active : ''}`}
-          disabled={sourceMode !== 'synthetic'}
-          onClick={onToggleAutoDemo}
-        >
-          {autoDemoEnabled ? 'Auto Demo On' : 'Auto Demo Off'}
-        </button>
-        <button
-          className={`${styles.btn} ${styles.danger}`}
-          disabled={sourceMode !== 'synthetic'}
-          onClick={onKillRandom}
-        >
-          Kill Drone
-        </button>
-        <button className={styles.btn} disabled={sourceMode !== 'synthetic'} onClick={onReviveAll}>
-          Revive All
-        </button>
+
+        {menuOpen && (
+          <div className={styles.menu} role="menu">
+            <div className={styles.menuHeader}>Data Source</div>
+
+            <label className={`${styles.menuItem} ${styles.fileBtn}`} role="menuitem">
+              <span>
+                <UploadIcon />
+                <span style={{ marginLeft: 8 }}>Load Replay JSON</span>
+              </span>
+              <input type="file" accept="application/json" onChange={handleFileChange} />
+            </label>
+
+            {isReplayLoaded && (
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => runWith(onClearReplay)}
+                role="menuitem"
+              >
+                <span>Clear Replay</span>
+              </button>
+            )}
+
+            {sourceMode !== 'live' && (
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => runWith(onConnectLive)}
+                role="menuitem"
+              >
+                <span>Connect Live Snapshot</span>
+              </button>
+            )}
+
+            {sourceMode === 'synthetic' && (
+              <>
+                <div className={styles.menuDivider} />
+                <div className={styles.menuHeader}>Demo Actions</div>
+                <button
+                  type="button"
+                  className={styles.menuItem}
+                  onClick={() => runWith(onReviveAll)}
+                  role="menuitem"
+                >
+                  <span>Revive All Drones</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.menuItem} ${styles.menuItemDanger}`}
+                  onClick={() => runWith(onKillRandom)}
+                  role="menuitem"
+                >
+                  <span>Kill Random Drone</span>
+                </button>
+              </>
+            )}
+
+            {sourceMode === 'live' && (
+              <>
+                <div className={styles.menuDivider} />
+                <div className={styles.menuHeader}>Live URL</div>
+                <div style={{ padding: '6px 10px' }}>
+                  <input
+                    className={styles.liveInput}
+                    style={{ width: '100%' }}
+                    value={liveUrl}
+                    onChange={(e) => onLiveUrlChange(e.target.value)}
+                    aria-label="Live snapshot URL"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
-    </header>
+    </div>
   )
 }
 
-export default React.memo(ConsoleHeader)
+export default React.memo(ConsoleToolbar)

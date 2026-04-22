@@ -10,7 +10,7 @@ interface ControlsProps {
 const Controls: React.FC<ControlsProps> = ({ speed, onSpeedChange, disabled }) => {
   return (
     <div className={styles.controls}>
-      <span className={styles.ctlLbl}>Speed</span>
+      <span className={styles.ctlLbl}>Tick Speed</span>
       <input
         type="range"
         min={1}
@@ -19,8 +19,9 @@ const Controls: React.FC<ControlsProps> = ({ speed, onSpeedChange, disabled }) =
         className={styles.rangeInput}
         disabled={disabled}
         onChange={(e) => onSpeedChange(Number(e.target.value))}
+        aria-label="Simulation tick speed"
       />
-      <span className={styles.ctlLbl}>{speed}&times;</span>
+      <span className={styles.ctlValue}>{speed}×</span>
     </div>
   )
 }

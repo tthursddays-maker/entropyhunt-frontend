@@ -8,7 +8,11 @@ interface ToastProps {
 
 const Toast: React.FC<ToastProps> = ({ toast }) => {
   return (
-    <div className={`${styles.toast} ${toast.visible ? styles.show : ''} ${styles[toast.type]}`}>
+    <div
+      className={`${styles.toast} ${toast.visible ? styles.show : ''} ${styles[toast.type] ?? ''}`}
+      role="status"
+      aria-live="polite"
+    >
       {toast.message}
     </div>
   )
