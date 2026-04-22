@@ -7,12 +7,11 @@ interface GridCanvasProps {
   drones: Drone[]
   target: { x: number; y: number }
   found: boolean
-  onKillDrone: (droneId: string) => void
   loading: boolean
 }
 
 const GRID_SIZE = 10
-const CELL_SIZE = 24
+const CELL_SIZE = 34
 const CANVAS_SIZE = GRID_SIZE * CELL_SIZE
 
 function entropyValue(certainty: number): number {
@@ -37,22 +36,23 @@ function ownerLabelForCell(cell: Cell, drones: Drone[]): string {
   return cell.ownerId || 'unowned'
 }
 
-const GridCanvas: React.FC<GridCanvasProps> = ({
-  grid,
-  drones,
-  target,
-  found,
-  onKillDrone,
-  loading,
-}) => {
+const GridCanvas: React.FC<GridCanvasProps> = ({ grid, drones, target, found, loading }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
   const [tooltip, setTooltip] = useState<{
     visible: boolean
     x: number
     y: number
     text: string
   }>({ visible: false, x: 0, y: 0, text: '' })
+  const [foundKey, setFoundKey] = useState(0)
+  const prevFoundRef = useRef(found)
+
+  useEffect(() => {
+    if (found && !prevFoundRef.current) {
+      setFoundKey((k) => k + 1)
+    }
+    prevFoundRef.current = found
+  }, [found])
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current
@@ -65,8 +65,12 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     for (let y = 0; y < GRID_SIZE; y += 1) {
       for (let x = 0; x < GRID_SIZE; x += 1) {
         const cell = grid[y][x]
-        const intensity = Math.floor(255 - entropyValue(cell.certainty) * 210)
-        ctx.fillStyle = `rgb(${intensity},${intensity},${intensity})`
+        // warm grayscale: pull the brightness up/down with slight warm bias
+        const base = Math.floor(24 + (1 - entropyValue(cell.certainty)) * 200)
+        const r = base
+        const g = Math.floor(base * 0.96)
+        const b = Math.floor(base * 0.84)
+        ctx.fillStyle = `rgb(${r},${g},${b})`
         ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
 
         if (cell.owner >= 0) {
@@ -75,20 +79,27 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         }
 
         if (x === target.x && y === target.y) {
-          ctx.strokeStyle = found ? '#1D9E75' : '#888'
-          ctx.lineWidth = 1
+          ctx.strokeStyle = found ? '#7fb069' : '#e3a526'
+          ctx.lineWidth = 1.5
           ctx.strokeRect(
-            x * CELL_SIZE + 1,
-            y * CELL_SIZE + 1,
-            CELL_SIZE - 2,
-            CELL_SIZE - 2,
+            x * CELL_SIZE + 2,
+            y * CELL_SIZE + 2,
+            CELL_SIZE - 4,
+            CELL_SIZE - 4,
           )
+          // Crosshair marker on target
+          ctx.beginPath()
+          ctx.moveTo(x * CELL_SIZE + CELL_SIZE / 2, y * CELL_SIZE + 4)
+          ctx.lineTo(x * CELL_SIZE + CELL_SIZE / 2, y * CELL_SIZE + CELL_SIZE - 4)
+          ctx.moveTo(x * CELL_SIZE + 4, y * CELL_SIZE + CELL_SIZE / 2)
+          ctx.lineTo(x * CELL_SIZE + CELL_SIZE - 4, y * CELL_SIZE + CELL_SIZE / 2)
+          ctx.stroke()
         }
       }
     }
 
-    ctx.strokeStyle = 'rgba(128,128,128,0.15)'
-    ctx.lineWidth = 0.3
+    ctx.strokeStyle = 'rgba(42, 36, 28, 0.45)'
+    ctx.lineWidth = 0.5
     for (let i = 0; i <= GRID_SIZE; i += 1) {
       ctx.beginPath()
       ctx.moveTo(i * CELL_SIZE, 0)
@@ -103,30 +114,18 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     drones.forEach((drone) => {
       const displayStatus = mapBackendStatus(drone.status)
       if (drone.stale) {
-        ctx.strokeStyle = `${drone.color}44`
+        ctx.strokeStyle = `${drone.color}55`
         ctx.lineWidth = 1
+        ctx.setLineDash([2, 2])
         ctx.strokeRect(
-          drone.x * CELL_SIZE + 3,
-          drone.y * CELL_SIZE + 3,
-          CELL_SIZE - 6,
-          CELL_SIZE - 6,
+          drone.x * CELL_SIZE + 5,
+          drone.y * CELL_SIZE + 5,
+          CELL_SIZE - 10,
+          CELL_SIZE - 10,
         )
+        ctx.setLineDash([])
         return
       }
-
-      ctx.beginPath()
-      ctx.arc(
-        drone.x * CELL_SIZE + CELL_SIZE / 2,
-        drone.y * CELL_SIZE + CELL_SIZE / 2,
-        5,
-        0,
-        Math.PI * 2,
-      )
-      ctx.fillStyle = drone.color
-      ctx.fill()
-      ctx.strokeStyle = '#0f0f11'
-      ctx.lineWidth = 1.5
-      ctx.stroke()
 
       if (
         displayStatus === 'transit' &&
@@ -135,7 +134,7 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
         (drone.x !== drone.tx || drone.y !== drone.ty)
       ) {
         ctx.beginPath()
-        ctx.setLineDash([2, 3])
+        ctx.setLineDash([3, 4])
         ctx.moveTo(
           drone.x * CELL_SIZE + CELL_SIZE / 2,
           drone.y * CELL_SIZE + CELL_SIZE / 2,
@@ -144,11 +143,27 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
           drone.tx * CELL_SIZE + CELL_SIZE / 2,
           drone.ty * CELL_SIZE + CELL_SIZE / 2,
         )
-        ctx.strokeStyle = `${drone.color}55`
-        ctx.lineWidth = 0.5
+        ctx.strokeStyle = `${drone.color}88`
+        ctx.lineWidth = 1
         ctx.stroke()
         ctx.setLineDash([])
       }
+
+      // Drone body — ring + dot
+      const cx = drone.x * CELL_SIZE + CELL_SIZE / 2
+      const cy = drone.y * CELL_SIZE + CELL_SIZE / 2
+      ctx.beginPath()
+      ctx.arc(cx, cy, 7, 0, Math.PI * 2)
+      ctx.fillStyle = '#0c0a08'
+      ctx.fill()
+      ctx.strokeStyle = drone.color
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+
+      ctx.beginPath()
+      ctx.arc(cx, cy, 3, 0, Math.PI * 2)
+      ctx.fillStyle = drone.color
+      ctx.fill()
     })
   }, [grid, drones, target, found])
 
@@ -171,9 +186,9 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
       const owner = ownerLabelForCell(cell, drones)
       setTooltip({
         visible: true,
-        x: gridX * CELL_SIZE + CELL_SIZE + 2,
-        y: gridY * CELL_SIZE,
-        text: `[${gridX},${gridY}] H=${entropyValue(cell.certainty).toFixed(3)} c=${cell.certainty.toFixed(2)} ${owner}`,
+        x: gridX * CELL_SIZE + CELL_SIZE + 10,
+        y: gridY * CELL_SIZE + 10,
+        text: `[${gridX},${gridY}] H=${entropyValue(cell.certainty).toFixed(3)} · c=${cell.certainty.toFixed(2)} · ${owner}`,
       })
     },
     [grid, drones],
@@ -183,50 +198,44 @@ const GridCanvas: React.FC<GridCanvasProps> = ({
     setTooltip((prev) => ({ ...prev, visible: false }))
   }, [])
 
-  const handleClick = useCallback(
-    (event: React.MouseEvent<HTMLCanvasElement>) => {
-      const canvas = canvasRef.current
-      if (!canvas) return
-      const rect = canvas.getBoundingClientRect()
-      const gridX = Math.floor((event.clientX - rect.left) / CELL_SIZE)
-      const gridY = Math.floor((event.clientY - rect.top) / CELL_SIZE)
-      const drone = drones.find(
-        (entry) => entry.x === gridX && entry.y === gridY && !entry.stale,
-      )
-      if (drone) onKillDrone(drone.id)
-    },
-    [drones, onKillDrone],
-  )
-
   return (
-    <div className={styles.gridWrap}>
-      <div className={styles.gridCanvasWrap} ref={wrapRef}>
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_SIZE}
-          height={CANVAS_SIZE}
-          className={styles.canvas}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          onClick={handleClick}
-        />
-        <div className={`${styles.loadingOverlay} ${loading ? styles.active : ''}`}>
-          Loading
-        </div>
-        <div
-          className={`${styles.tooltip} ${tooltip.visible ? styles.visible : ''}`}
-          style={{ left: tooltip.x, top: tooltip.y }}
-        >
-          {tooltip.text}
-        </div>
+    <div className={styles.gridPanel}>
+      <div className={styles.gridHead}>
+        <span>Terrain Grid</span>
+        <span className={styles.gridHeadBadge}>10 × 10 · Entropy Map</span>
+        <span className={styles.gridHeadSpacer} />
+        <span>{found ? 'SURVIVOR LOCATED' : 'SCANNING'}</span>
       </div>
-      <div className={styles.legend}>
-        <span>High H</span>
-        <div className={styles.legendGrad} />
-        <span>Low H</span>
-        <span style={{ marginLeft: 10, color: 'var(--text-muted)' }}>
-          Hover cell &middot; Click drone to kill
-        </span>
+      <div className={styles.gridBody}>
+        <div className={styles.gridCanvasWrap}>
+          <div className={styles.canvasFrame}>
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_SIZE}
+              height={CANVAS_SIZE}
+              className={styles.canvas}
+              onMouseMove={handleMouseMove}
+              onMouseLeave={handleMouseLeave}
+            />
+            {found && <div key={foundKey} className={styles.foundFlash} />}
+            <div
+              className={`${styles.tooltip} ${tooltip.visible ? styles.visible : ''}`}
+              style={{ left: tooltip.x, top: tooltip.y }}
+            >
+              {tooltip.text}
+            </div>
+            <div className={`${styles.loadingOverlay} ${loading ? styles.active : ''}`}>
+              Initialising mesh…
+            </div>
+          </div>
+
+          <div className={styles.legend}>
+            <span>HIGH ENTROPY</span>
+            <div className={styles.legendGrad} />
+            <span>LOW ENTROPY</span>
+            <span className={styles.legendHint}>· Hover for cell detail</span>
+          </div>
+        </div>
       </div>
     </div>
   )

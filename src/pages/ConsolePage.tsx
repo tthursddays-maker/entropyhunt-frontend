@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { useConsoleEngine } from '@/hooks/useConsoleEngine'
+import AppShell from '@/components/shell/AppShell'
 import ConsoleHeader from '@/components/console/ConsoleHeader'
 import ConsoleKVBar from '@/components/console/ConsoleKVBar'
 import GridCanvas from '@/components/console/GridCanvas'
@@ -7,7 +8,6 @@ import DroneRoster from '@/components/console/DroneRoster'
 import EventLog from '@/components/console/EventLog'
 import LivePanels from '@/components/console/LivePanels'
 import Controls from '@/components/console/Controls'
-import ConsoleFooter from '@/components/console/ConsoleFooter'
 import Toast from '@/components/console/Toast'
 import styles from '@/styles/console.module.css'
 
@@ -40,13 +40,52 @@ export const ConsolePage: React.FC = () => {
     }
   }, [engine.sourceMode, engine.target])
 
-  return (
-    <div className={styles.root}>
-      <a href="#main-panel" className={styles.skipLink}>
-        Skip to console
-      </a>
+  const modePill = (
+    <div
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        fontFamily: 'var(--font-mono)',
+        fontSize: 10,
+        letterSpacing: '0.14em',
+        textTransform: 'uppercase',
+        color: 'var(--text-secondary)',
+        padding: '4px 10px',
+        border: '1px solid var(--border)',
+        borderRadius: 'var(--radius-sm)',
+        background: 'var(--surface)',
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: '50%',
+          background: engine.sourceMode === 'live' ? 'var(--ok)' : 'var(--accent)',
+          boxShadow:
+            engine.sourceMode === 'live' ? '0 0 8px var(--ok)' : '0 0 8px var(--accent)',
+        }}
+      />
+      <span>
+        {engine.sourceMode === 'live'
+          ? 'Live Mesh'
+          : engine.sourceMode === 'replay'
+            ? 'Archive'
+            : 'Local Sandbox'}
+      </span>
+    </div>
+  )
 
-      <ConsoleHeader
+  return (
+    <AppShell rightSlot={modePill} footerMessage={engine.footerMsg}>
+      <div className={styles.root}>
+        <a href="#main-panel" className={styles.skipLink}>
+          Skip to console
+        </a>
+
+        <ConsoleHeader
         sourceMode={engine.sourceMode}
         liveUrl={engine.liveUrl}
         onLiveUrlChange={engine.setLiveUrl}
@@ -85,7 +124,6 @@ export const ConsolePage: React.FC = () => {
           drones={engine.drones}
           target={engine.target}
           found={engine.found}
-          onKillDrone={engine.killDrone}
           loading={engine.loading}
         />
 
@@ -94,6 +132,7 @@ export const ConsolePage: React.FC = () => {
             drones={engine.drones}
             grid={engine.grid}
             onKillDrone={engine.killDrone}
+            canKill={engine.sourceMode === 'synthetic'}
           />
 
           <Controls
@@ -112,9 +151,9 @@ export const ConsolePage: React.FC = () => {
         </div>
       </div>
 
-      <ConsoleFooter message={engine.footerMsg} />
-      <Toast toast={engine.toast} />
-    </div>
+        <Toast toast={engine.toast} />
+      </div>
+    </AppShell>
   )
 }
 

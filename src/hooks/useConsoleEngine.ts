@@ -376,9 +376,9 @@ export function useConsoleEngine() {
           setMissionComplete(true)
           addEvent(
             'ok',
-            `SURVIVOR EVENT at [${targetRef.current.x},${targetRef.current.y}] - demo mesh notification raised`,
+            `SURVIVOR EVENT at [${targetRef.current.x},${targetRef.current.y}] · mesh notification signed and broadcast`,
           )
-          setFooterMsg('Survivor detected - demo run complete')
+          setFooterMsg('Survivor located · mission run complete')
         }
       }
     },
@@ -491,7 +491,7 @@ export function useConsoleEngine() {
       setDropouts((prev) => prev + 1)
       addEvent(
         'err',
-        `${drone.id} heartbeat timeout - zone released back into the demo pool`,
+        `${drone.id} heartbeat timeout · zones released and renegotiated across the mesh`,
       )
       setFooterMsg(
         `${drone.id} dropped - claim released and peers retargeting the highest-entropy zone`,
@@ -568,7 +568,7 @@ export function useConsoleEngine() {
     setDrone(secondIndex, { x: DEMO_CONTENTION_CELL.x, y: DEMO_CONTENTION_CELL.y + 2 })
     addEvent(
       'info',
-      `Auto demo: staged contention at [${DEMO_CONTENTION_CELL.x},${DEMO_CONTENTION_CELL.y}] for drone_1 vs drone_2`,
+      `Scenario: contention staged at [${DEMO_CONTENTION_CELL.x},${DEMO_CONTENTION_CELL.y}] · drone_1 vs drone_2`,
     )
   }, [addEvent, getAliveDrone, releaseClaim, setCell, setDrone])
 
@@ -591,7 +591,7 @@ export function useConsoleEngine() {
     })
     addEvent(
       'info',
-      `Auto demo: staged survivor confirmation run for ${drone.id} at [${targetRef.current.x},${targetRef.current.y}]`,
+      `Scenario: survivor confirmation routed through ${drone.id} toward [${targetRef.current.x},${targetRef.current.y}]`,
     )
   }, [addEvent, getCell, nearestAliveDroneTo, releaseClaim, setCell, setDrone])
 
@@ -600,14 +600,14 @@ export function useConsoleEngine() {
 
     if (!autoDemoRef.current.packetLoss && elapsedRef.current >= DEMO_TIMELINE.packetLossAt) {
       setAutoDemo((prev) => ({ ...prev, packetLoss: true }))
-      setPacketDrop(true, 'Auto demo packet-loss stage')
-      setFooterMsg('Auto demo: packet-loss stage engaged')
+      setPacketDrop(true, 'Scenario · packet-loss phase engaged')
+      setFooterMsg('Scenario · packet-loss phase engaged')
     }
 
     if (!autoDemoRef.current.contention && elapsedRef.current >= DEMO_TIMELINE.contentionAt) {
       setAutoDemo((prev) => ({ ...prev, contention: true }))
       stageDemoContention()
-      setFooterMsg('Auto demo: contention stage armed')
+      setFooterMsg('Scenario · contention phase armed')
     }
 
     if (!autoDemoRef.current.dropout && elapsedRef.current >= DEMO_TIMELINE.dropoutAt) {
@@ -616,13 +616,13 @@ export function useConsoleEngine() {
       if (drone) {
         killDrone(drone.id)
       }
-      setFooterMsg('Auto demo: dropout stage complete')
+        setFooterMsg('Scenario · dropout injected · swarm rebalancing')
     }
 
     if (!autoDemoRef.current.survivor && elapsedRef.current >= DEMO_TIMELINE.survivorAt) {
       setAutoDemo((prev) => ({ ...prev, survivor: true }))
       stageDemoSurvivor()
-      setFooterMsg('Auto demo: survivor confirmation stage armed')
+      setFooterMsg('Scenario · survivor confirmation armed')
     }
   }, [getAliveDrone, killDrone, setPacketDrop, stageDemoContention, stageDemoSurvivor])
 
@@ -661,12 +661,12 @@ export function useConsoleEngine() {
       addEvent(
         'info',
         nextState
-          ? 'Auto demo enabled - scripted packet loss, contention, dropout, and survivor stages armed'
-          : 'Auto demo disabled - manual controls restored',
+        ? 'Scenario enabled · sequenced packet loss, contention, dropout, and survivor phases armed'
+        : 'Scenario disabled · manual controls restored',
       )
       setFooterMsg(
         nextState
-          ? 'Auto demo ready - advancing toward scripted hackathon milestones'
+          ? 'Scenario ready · advancing toward sequenced failure milestones'
           : 'Mesh stable - entropy auctions active',
       )
     },
@@ -714,7 +714,7 @@ export function useConsoleEngine() {
     })
     setSourceMode('synthetic')
     setFooterMsg(
-      'Demo-only synthetic mode - replay/live stay read-only; local controls can mutate state',
+      'Local sandbox · archive and live feeds remain read-only; local controls mutate mesh state',
     )
   }, [])
 
@@ -883,15 +883,15 @@ export function useConsoleEngine() {
 
       if (mode === 'live') {
         setFooterMsg(
-          `Live snapshot connected - polling current peer state (read-only; demo-only controls locked)${limitNote ? ` \u00b7 ${limitNote}` : ''}`,
+          `Live mesh attached · polling peer state (read-only · local controls disabled)${limitNote ? ` \u00b7 ${limitNote}` : ''}`,
         )
       } else if (foundRef.current) {
         setFooterMsg(
-          `Replay loaded - final simulation snapshot with survivor confirmation (read-only; demo-only controls locked)${limitNote ? ` \u00b7 ${limitNote}` : ''}`,
+          `Archive loaded · final mesh state with survivor confirmation (read-only · local controls disabled)${limitNote ? ` \u00b7 ${limitNote}` : ''}`,
         )
       } else {
         setFooterMsg(
-          `Replay loaded - final simulation snapshot (read-only; demo-only controls locked)${limitNote ? ` \u00b7 ${limitNote}` : ''}`,
+          `Archive loaded · final mesh state (read-only · local controls disabled)${limitNote ? ` \u00b7 ${limitNote}` : ''}`,
         )
       }
     },
@@ -988,7 +988,7 @@ export function useConsoleEngine() {
     )
     captureSyntheticBaseline()
     setFooterMsg(
-      'Demo-only synthetic mode - replay/live stay read-only; local controls can mutate state',
+      'Local sandbox · archive and live feeds remain read-only; local controls mutate mesh state',
     )
   }, [addEvent, captureSyntheticBaseline])
 

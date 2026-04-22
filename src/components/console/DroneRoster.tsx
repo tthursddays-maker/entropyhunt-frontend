@@ -6,6 +6,7 @@ interface DroneRosterProps {
   drones: Drone[]
   grid: { certainty: number }[][]
   onKillDrone: (droneId: string) => void
+  canKill: boolean
 }
 
 function entropyValue(certainty: number): number {
@@ -25,57 +26,75 @@ function mapBackendStatus(rawStatus: string): string {
   )[rawStatus] || rawStatus || 'idle'
 }
 
-const DroneRoster: React.FC<DroneRosterProps> = ({ drones, grid, onKillDrone }) => {
+const KillIcon: React.FC = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+    <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="square" />
+  </svg>
+)
+
+const DroneRoster: React.FC<DroneRosterProps> = ({ drones, grid, onKillDrone, canKill }) => {
   return (
-    <div className={styles.sideBlock} style={{ flex: '0 0 auto' }}>
+    <div className={styles.sideBlock}>
       <div className={styles.sideHead}>
         Drone Roster
-        <span style={{ marginLeft: 'auto', fontSize: 9, color: 'var(--text-muted)' }}>
-          Click row to kill
+        <span className={styles.sideHeadMeta}>
+          {drones.filter((d) => !d.stale).length}/{drones.length} online
         </span>
       </div>
-      <div>
+      <div className={styles.sideBody}>
         {drones.map((drone) => {
           const displayStatus = mapBackendStatus(drone.status)
-          const chipClass =
-            drone.stale
-              ? styles.chipD
-              : displayStatus === 'searching'
-                ? styles.chipS
-                : displayStatus === 'transit'
-                  ? styles.chipT
-                  : styles.chipI
+          const chipClass = drone.stale
+            ? styles.chipD
+            : displayStatus === 'searching'
+              ? styles.chipS
+              : displayStatus === 'transit'
+                ? styles.chipT
+                : styles.chipI
           const chipText = drone.stale
             ? 'offline'
             : displayStatus === 'searching'
-              ? 'searching'
+              ? 'search'
               : displayStatus === 'transit'
                 ? 'transit'
                 : 'idle'
-          const currentEntropy = entropyValue(grid[drone.y]?.[drone.x]?.certainty ?? 0.5).toFixed(2)
-          const target = drone.tx == null || drone.ty == null ? '[--,--]' : `[${drone.tx},${drone.ty}]`
-          const ownership =
-            drone.tx == null || drone.ty == null ? 'unclaimed' : `claim [${drone.tx},${drone.ty}]`
-          const battery = drone.battery != null ? `bat=${drone.battery}%` : ''
-          const role = drone.role ? `role=${drone.role}` : ''
-          const subzone = drone.subzone ? `zone=${drone.subzone}` : ''
-          const extra = [battery, role, subzone].filter(Boolean).join(' \u00b7 ')
+          const currentEntropy = entropyValue(grid[drone.y]?.[drone.x]?.certainty ?? 0.5).toFixed(
+            2,
+          )
+          const target =
+            drone.tx == null || drone.ty == null ? '[--,--]' : `[${drone.tx},${drone.ty}]`
+          const battery = drone.battery != null ? `${drone.battery}%` : '--'
+
+          const handleKill = (e: React.MouseEvent) => {
+            e.stopPropagation()
+            if (!canKill || drone.stale) return
+            onKillDrone(drone.id)
+          }
 
           return (
             <div
               key={drone.id}
               className={`${styles.droneRow} ${drone.stale ? styles.stale : ''}`}
-              onClick={() => onKillDrone(drone.id)}
             >
               <div className={styles.drDot} style={{ background: drone.color }} />
-              <span className={styles.drName}>{drone.id}</span>
-              <span className={styles.drPos}>[{drone.x},{drone.y}]</span>
-              <span className={styles.drTarget}>-&gt;{target}</span>
-              <span className={styles.drH}>
-                H={currentEntropy} &middot; cells={drone.cells} &middot; {ownership}
-                {extra ? ` \u00b7 ${extra}` : ''}
-              </span>
+              <div className={styles.drInfo}>
+                <span className={styles.drName}>{drone.id}</span>
+                <span className={styles.drMeta}>
+                  [{drone.x},{drone.y}] → {target} · H={currentEntropy} · cells={drone.cells}
+                  {drone.battery != null ? ` · bat ${battery}` : ''}
+                </span>
+              </div>
               <span className={`${styles.chip} ${chipClass}`}>{chipText}</span>
+              <button
+                type="button"
+                className={styles.killBtn}
+                onClick={handleKill}
+                disabled={!canKill || drone.stale}
+                aria-label={`Kill ${drone.id}`}
+                title={canKill ? `Kill ${drone.id}` : 'Kill available in synthetic mode only'}
+              >
+                <KillIcon />
+              </button>
             </div>
           )
         })}
