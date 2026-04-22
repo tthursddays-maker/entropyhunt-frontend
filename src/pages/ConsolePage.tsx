@@ -124,7 +124,6 @@ export const ConsolePage: React.FC = () => {
           drones={engine.drones}
           target={engine.target}
           found={engine.found}
-          onKillDrone={engine.killDrone}
           loading={engine.loading}
         />
 
@@ -133,6 +132,7 @@ export const ConsolePage: React.FC = () => {
             drones={engine.drones}
             grid={engine.grid}
             onKillDrone={engine.killDrone}
+            canKill={engine.sourceMode === 'synthetic'}
           />
 
           <Controls
