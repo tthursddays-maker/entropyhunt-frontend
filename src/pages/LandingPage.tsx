@@ -1,7 +1,7 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import AppShell from '@/components/shell/AppShell'
-import { landingPageData } from '@/data/landingData'
+import { useMissionConfig } from '@/state/missionConfig'
 import styles from './LandingPage.module.css'
 
 const ArrowIcon: React.FC = () => (
@@ -19,64 +19,59 @@ const ArrowIcon: React.FC = () => (
   </svg>
 )
 
-const ExternalIcon: React.FC = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-    <path d="M4 12L12 4" strokeLinecap="square" />
-    <path d="M6 4h6v6" strokeLinecap="square" />
-  </svg>
-)
-
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate()
-  const { summaryCards, events, runMeta, artifacts } = landingPageData
+  const { config, updateConfig, resetConfig } = useMissionConfig()
 
   const snapshotKpis = [
-    { label: 'Drones', value: summaryCards[0]?.value ?? '5', note: 'Active swarm nodes', accent: false },
-    { label: 'Grid', value: summaryCards[1]?.value ?? '10×10', note: 'Terrain cells', accent: false },
-    { label: 'Duration', value: summaryCards[2]?.value ?? '60s', note: 'Last runtime', accent: false },
+    { label: 'Drones', value: String(config.droneCount), note: 'Swarm nodes', accent: false },
+    {
+      label: 'Grid',
+      value: `${config.gridSize}×${config.gridSize}`,
+      note: 'Partition cells',
+      accent: false,
+    },
+    {
+      label: 'Entropy',
+      value: `${config.totalEntropy} H`,
+      note: 'Initial uncertainty',
+      accent: false,
+    },
     { label: 'Consensus', value: 'BFT', note: 'Byzantine tolerant', accent: true },
   ]
 
+  const handleNumberChange = (key: 'gridSize' | 'totalEntropy' | 'droneCount') =>
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const next = Number.parseInt(event.target.value, 10)
+      if (!Number.isNaN(next)) updateConfig({ [key]: next })
+    }
+
+  const handleTextChange = (key: 'meshEndpoint' | 'snapshotUrl') =>
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      updateConfig({ [key]: event.target.value })
+    }
+
   const rightSlot = (
-    <div
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '10px',
-        fontFamily: 'var(--font-mono)',
-        fontSize: 10,
-        letterSpacing: '0.14em',
-        textTransform: 'uppercase',
-        color: 'var(--text-muted)',
-      }}
-    >
-      <span
-        style={{
-          width: 6,
-          height: 6,
-          borderRadius: '50%',
-          background: 'var(--ok)',
-          boxShadow: '0 0 8px var(--ok)',
-        }}
-        aria-hidden="true"
-      />
-      <span>Systems Ready</span>
+    <div className={styles.statusPill}>
+      <span className={styles.statusDot} aria-hidden="true" />
+      <span>Mesh Online</span>
+      <span className={styles.statusSep} aria-hidden="true" />
+      <span className={styles.statusMono}>{config.meshEndpoint}</span>
     </div>
   )
 
   return (
-    <AppShell rightSlot={rightSlot} footerMessage="Mission control standby · select operating surface">
+    <AppShell rightSlot={rightSlot} footerMessage="Mission standby · select operating surface">
       <div className={styles.page}>
         <section className={styles.left} aria-labelledby="mission-title">
-          <span className={styles.eyebrow}>Vertex Swarm Challenge · Track 02</span>
+          <span className={styles.eyebrow}>Vertex Swarm Challenge · Track 02 · Search &amp; Rescue</span>
           <h1 id="mission-title" className={styles.title}>
-            Autonomous<br />Search &amp; <em>Rescue</em>
+            Search. <em>Rescue.</em><br />Zero Cloud.
           </h1>
           <p className={styles.lede}>
-            A coordinated drone swarm divides disaster terrain, negotiates search
-            zones through Byzantine-fault-tolerant consensus, and survives packet
-            loss and node failure — emitting cryptographically-auditable proofs
-            until a survivor is located.
+            A peer-to-peer drone swarm partitions disaster terrain, negotiates search zones through
+            Byzantine-fault-tolerant consensus, and keeps the mission alive when a third of the fleet
+            drops &mdash; delivering cryptographically-auditable proofs until the survivor is located.
           </p>
 
           <div className={styles.entryRow}>
@@ -86,14 +81,14 @@ export const LandingPage: React.FC = () => {
               onClick={() => navigate('/live')}
             >
               <div className={styles.entryHead}>
-                <span className={styles.entryLabel}>01 · Live</span>
+                <span className={styles.entryLabel}>01 · Live Ops</span>
                 <ArrowIcon />
               </div>
               <div>
-                <div className={styles.entryTitle}>Live Feed</div>
+                <div className={styles.entryTitle}>Fleet Telemetry</div>
                 <div className={styles.entryDesc}>
-                  Real-time telemetry from a running simulation over SSE.
-                  Watch consensus, mesh, and failure events as they occur.
+                  Streaming mesh consensus, drone state, and failure events direct from the active
+                  swarm over SSE.
                 </div>
               </div>
             </button>
@@ -104,14 +99,14 @@ export const LandingPage: React.FC = () => {
               onClick={() => navigate('/console')}
             >
               <div className={styles.entryHead}>
-                <span className={styles.entryLabel}>02 · Console</span>
+                <span className={styles.entryLabel}>02 · Operator Console</span>
                 <ArrowIcon />
               </div>
               <div>
-                <div className={styles.entryTitle}>Operator Console</div>
+                <div className={styles.entryTitle}>Mission Control</div>
                 <div className={styles.entryDesc}>
-                  Replay snapshots, drive the synthetic demo, induce failures,
-                  and step through the coordination timeline.
+                  Drive the grid interactively, inject packet loss and node dropouts, and step
+                  through the live coordination timeline.
                 </div>
               </div>
             </button>
@@ -119,29 +114,36 @@ export const LandingPage: React.FC = () => {
 
           <div className={styles.specStrip}>
             <div className={styles.specItem}>
-              <span className={styles.specLabel}>Last Run</span>
+              <span className={styles.specLabel}>Coordination</span>
               <span className={styles.specValue}>
-                SURVIVOR <em>LOCATED</em>
+                LEADERLESS <em>BFT</em>
               </span>
             </div>
             <div className={styles.specItem}>
-              <span className={styles.specLabel}>Proofs</span>
-              <span className={styles.specValue}>47 / 47</span>
+              <span className={styles.specLabel}>Recovery</span>
+              <span className={styles.specValue}>f ≤ ⌊n/3⌋</span>
             </div>
             <div className={styles.specItem}>
-              <span className={styles.specLabel}>Failures</span>
-              <span className={styles.specValue}>1 recovered</span>
+              <span className={styles.specLabel}>Link</span>
+              <span className={styles.specValue}>Vertex Mesh</span>
             </div>
           </div>
         </section>
 
-        <aside className={styles.right} aria-label="Operational snapshot">
+        <aside className={styles.right} aria-label="Mission parameters">
           <div className={styles.rightHead}>
             <div className={styles.rightHeadLabel}>
-              <span>Last Verified Run</span>
-              <span className={styles.rightHeadDot}>Nominal</span>
+              <span>Mission Parameters</span>
+              <button
+                type="button"
+                className={styles.resetBtn}
+                onClick={resetConfig}
+                aria-label="Reset mission parameters"
+              >
+                Reset
+              </button>
             </div>
-            <div className={styles.rightTitle}>Operational Snapshot</div>
+            <div className={styles.rightTitle}>Deployment Profile</div>
           </div>
 
           <div className={styles.kpiGrid}>
@@ -158,38 +160,95 @@ export const LandingPage: React.FC = () => {
             ))}
           </div>
 
-          <div className={styles.timeline}>
-            <div className={styles.timelineHead}>
-              <span>Event Timeline · Last Run</span>
-              <span>{events.items.length} entries</span>
-            </div>
-            <ul className={styles.timelineList}>
-              {events.items.map((event, index) => (
-                <li key={index} className={styles.timelineItem}>
-                  <span
-                    className={`${styles.timelineBadge} ${styles[event.type]}`}
-                  >
-                    {event.label}
-                  </span>
-                  <span className={styles.timelineMsg}>{event.message}</span>
-                </li>
-              ))}
-            </ul>
+          <div className={styles.configGrid}>
+            <label className={styles.configField}>
+              <span className={styles.configLabel}>Grid Size</span>
+              <div className={styles.configInputWrap}>
+                <input
+                  type="number"
+                  min={4}
+                  max={24}
+                  step={1}
+                  value={config.gridSize}
+                  onChange={handleNumberChange('gridSize')}
+                  className={styles.configInput}
+                  aria-label="Grid size"
+                />
+                <span className={styles.configUnit}>cells²</span>
+              </div>
+            </label>
+
+            <label className={styles.configField}>
+              <span className={styles.configLabel}>Total Entropy</span>
+              <div className={styles.configInputWrap}>
+                <input
+                  type="number"
+                  min={10}
+                  max={1000}
+                  step={10}
+                  value={config.totalEntropy}
+                  onChange={handleNumberChange('totalEntropy')}
+                  className={styles.configInput}
+                  aria-label="Total entropy budget"
+                />
+                <span className={styles.configUnit}>H</span>
+              </div>
+            </label>
+
+            <label className={styles.configField}>
+              <span className={styles.configLabel}>Drones</span>
+              <div className={styles.configInputWrap}>
+                <input
+                  type="number"
+                  min={2}
+                  max={24}
+                  step={1}
+                  value={config.droneCount}
+                  onChange={handleNumberChange('droneCount')}
+                  className={styles.configInput}
+                  aria-label="Drone count"
+                />
+                <span className={styles.configUnit}>units</span>
+              </div>
+            </label>
+
+            <label className={`${styles.configField} ${styles.configFieldWide}`}>
+              <span className={styles.configLabel}>Mesh Endpoint</span>
+              <div className={styles.configInputWrap}>
+                <input
+                  type="text"
+                  value={config.meshEndpoint}
+                  onChange={handleTextChange('meshEndpoint')}
+                  className={styles.configInput}
+                  aria-label="Mesh endpoint"
+                  spellCheck={false}
+                />
+              </div>
+            </label>
+
+            <label className={`${styles.configField} ${styles.configFieldWide}`}>
+              <span className={styles.configLabel}>Snapshot URL</span>
+              <div className={styles.configInputWrap}>
+                <input
+                  type="text"
+                  value={config.snapshotUrl}
+                  onChange={handleTextChange('snapshotUrl')}
+                  className={styles.configInput}
+                  aria-label="Snapshot URL"
+                  spellCheck={false}
+                />
+              </div>
+            </label>
           </div>
 
-          <div className={styles.artifactStrip}>
-            <span className={styles.artifactStripLabel}>Artifacts</span>
-            {artifacts.links.map((link) => (
-              <a key={link.label} className={styles.artifactLink} href={link.href}>
-                {link.label}
-                <ExternalIcon />
-              </a>
-            ))}
+          <div className={styles.paramFoot}>
+            <span className={styles.paramFootLabel}>Profile persists across surfaces</span>
+            <span className={styles.paramFootValue}>
+              {config.gridSize}×{config.gridSize} · {config.droneCount} drones · {config.totalEntropy} H
+            </span>
           </div>
         </aside>
       </div>
-      {/* hidden for SEO/semantics */}
-      <span style={{ display: 'none' }}>{runMeta}</span>
     </AppShell>
   )
 }

@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
-import { Link } from "react-router-dom";
 import { useSSE } from "@/hooks/useSSE";
 import { coverage, averageEntropy } from "@/lib/liveUtils";
+import AppShell from "@/components/shell/AppShell";
 import StatusBar from "@/components/live/StatusBar";
 import KPIBar from "@/components/live/KPIBar";
 import GridCanvas from "@/components/live/GridCanvas";
@@ -12,7 +12,6 @@ import ConsensusPanel from "@/components/live/ConsensusPanel";
 import FailureTimeline from "@/components/live/FailureTimeline";
 import SystemMetrics from "@/components/live/SystemMetrics";
 import styles from "@/styles/live.module.css";
-import pageStyles from "./LivePage.module.css";
 
 export const LivePage: React.FC = () => {
   const { payload, connectionState, connectionText, lastUpdate } = useSSE("/stream");
@@ -146,12 +145,52 @@ export const LivePage: React.FC = () => {
     };
   }, [payload]);
 
+  const rightSlot = (
+    <div
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 8,
+        fontFamily: "var(--font-mono)",
+        fontSize: 10,
+        letterSpacing: "0.14em",
+        textTransform: "uppercase",
+        color: "var(--text-secondary)",
+        padding: "4px 10px",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--radius-sm)",
+        background: "var(--surface)",
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: "50%",
+          background:
+            connectionState === "connected" ? "var(--ok)" : "var(--warn)",
+          boxShadow:
+            connectionState === "connected"
+              ? "0 0 8px var(--ok)"
+              : "0 0 8px var(--warn)",
+        }}
+      />
+      <span>{connectionText}</span>
+    </div>
+  );
+
   return (
-    <div className={styles.livePage}>
-      <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--live-border)" }}>
-        <Link to="/" className={pageStyles.backLink}>Back to Mission Control</Link>
-      </div>
-      <StatusBar
+    <AppShell
+      rightSlot={rightSlot}
+      footerMessage={
+        lastUpdate
+          ? `Live telemetry · last update ${lastUpdate}`
+          : "Awaiting live telemetry"
+      }
+    >
+      <div className={styles.livePage}>
+        <StatusBar
         connectionState={connectionState}
         connectionText={connectionText}
         lastUpdate={lastUpdate}
@@ -240,6 +279,7 @@ export const LivePage: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </AppShell>
   );
 };

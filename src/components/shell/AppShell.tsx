@@ -1,5 +1,6 @@
 import React from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { useMissionConfig } from '@/state/missionConfig'
 import styles from './AppShell.module.css'
 
 interface AppShellProps {
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
 
 const AppShell: React.FC<AppShellProps> = ({ children, rightSlot, footerMessage }) => {
   const location = useLocation()
+  const { config } = useMissionConfig()
 
   return (
     <div className={styles.shell}>
@@ -73,9 +75,11 @@ const AppShell: React.FC<AppShellProps> = ({ children, rightSlot, footerMessage 
         <div className={styles.footerRight}>
           <span className={styles.footerTag}>CH:02</span>
           <span className={styles.footerSep} />
-          <span className={styles.footerTag}>GRID 10×10</span>
+          <span className={styles.footerTag}>GRID {config.gridSize}×{config.gridSize}</span>
           <span className={styles.footerSep} />
-          <span className={styles.footerTag}>AUTH OK</span>
+          <span className={styles.footerTag}>N={config.droneCount}</span>
+          <span className={styles.footerSep} />
+          <span className={styles.footerTag}>MESH OK</span>
         </div>
       </footer>
     </div>

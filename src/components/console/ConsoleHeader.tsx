@@ -91,10 +91,10 @@ const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
         aria-live="polite"
       >
         {sourceMode === 'live'
-          ? 'Live Telemetry'
+          ? 'Live Mesh'
           : sourceMode === 'replay'
-            ? 'Replay Snapshot'
-            : 'Synthetic Demo'}
+            ? 'Archive'
+            : 'Local Sandbox'}
       </span>
 
       <span className={styles.toolbarSpacer} />
@@ -116,14 +116,14 @@ const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
             onClick={onToggleAutoDemo}
             aria-pressed={autoDemoEnabled}
           >
-            {autoDemoEnabled ? 'Auto Demo · On' : 'Auto Demo'}
+            {autoDemoEnabled ? 'Scenario · Running' : 'Run Scenario'}
           </button>
         </>
       )}
 
       {sourceMode === 'replay' && (
         <button type="button" className={styles.btn} onClick={onClearReplay}>
-          Clear Replay
+          Close Archive
         </button>
       )}
 
@@ -161,7 +161,7 @@ const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
             <label className={`${styles.menuItem} ${styles.fileBtn}`} role="menuitem">
               <span>
                 <UploadIcon />
-                <span style={{ marginLeft: 8 }}>Load Replay JSON</span>
+                <span style={{ marginLeft: 8 }}>Load Archive (.json)</span>
               </span>
               <input type="file" accept="application/json" onChange={handleFileChange} />
             </label>
@@ -173,7 +173,7 @@ const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
                 onClick={() => runWith(onClearReplay)}
                 role="menuitem"
               >
-                <span>Clear Replay</span>
+                <span>Close Archive</span>
               </button>
             )}
 
@@ -184,14 +184,14 @@ const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
                 onClick={() => runWith(onConnectLive)}
                 role="menuitem"
               >
-                <span>Connect Live Snapshot</span>
+                <span>Attach Live Mesh</span>
               </button>
             )}
 
             {sourceMode === 'synthetic' && (
               <>
                 <div className={styles.menuDivider} />
-                <div className={styles.menuHeader}>Demo Actions</div>
+                <div className={styles.menuHeader}>Failure Injection</div>
                 <button
                   type="button"
                   className={styles.menuItem}
@@ -214,7 +214,7 @@ const ConsoleToolbar: React.FC<ConsoleToolbarProps> = ({
             {sourceMode === 'live' && (
               <>
                 <div className={styles.menuDivider} />
-                <div className={styles.menuHeader}>Live URL</div>
+                <div className={styles.menuHeader}>Mesh Endpoint</div>
                 <div style={{ padding: '6px 10px' }}>
                   <input
                     className={styles.liveInput}
